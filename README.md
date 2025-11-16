@@ -43,11 +43,15 @@ A comprehensive Android task management application built with Flutter that help
 - 🔔 **Local notifications** - work even when app is closed
 - ⏰ **Customizable reminders** - choose from: 5 min, 10 min, 15 min, 30 min, 1 hour, 2 hours, 1 day
 - 🎨 **Visual selection** - toggle chips change color when selected
-- 🚨 Deadline notification when task is due
+- 🚨 **Different sounds** - deadline notifications use a distinct urgent sound
+- 📳 **Smart vibration** - triple vibration for deadlines, single for reminders
+- 💡 **LED alerts** - red LED for deadline notifications (on supported devices)
 - 🔕 Auto-cancel notifications when task is completed
 - 📱 Survive device reboots and app updates
 - 🌐 **No internet required** - all notifications are scheduled locally
 - 💤 Work when device is locked or app is completely closed
+
+See [CUSTOM_SOUNDS.md](CUSTOM_SOUNDS.md) for adding custom notification sounds.
 
 ## Technical Implementation
 

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -196,6 +198,7 @@ class NotificationService {
               title: 'Task Reminder',
               body: '${task.title} is due in ${entry.value}',
               scheduledTime: scheduledTime,
+              isDeadline: false,
             );
           } catch (e) {
             print('Error scheduling notification for ${task.title}: $e');
@@ -203,14 +206,15 @@ class NotificationService {
         }
       }
 
-      // At deadline
+      // At deadline - use different sound
       if (deadline.isAfter(now)) {
         try {
           await _scheduleNotification(
             id: notificationId++,
-            title: 'Task Deadline!',
+            title: '⏰ Task Deadline!',
             body: '${task.title} is due now!',
             scheduledTime: deadline,
+            isDeadline: true,
           );
         } catch (e) {
           print('Error scheduling deadline notification for ${task.title}: $e');
@@ -229,10 +233,11 @@ class NotificationService {
     required String title,
     required String body,
     required DateTime scheduledTime,
+    required bool isDeadline,
   }) async {
     try {
       final now = DateTime.now();
-      print('Scheduling notification $id for $scheduledTime (current time: $now)');
+      print('Scheduling ${isDeadline ? "DEADLINE" : "reminder"} notification $id for $scheduledTime (current time: $now)');
       
       if (scheduledTime.isBefore(now)) {
         print('Skipping notification $id - scheduled time is in the past');
@@ -250,18 +255,43 @@ class NotificationService {
       
       print('TZ scheduled time: $tzScheduledTime');
 
-      const androidDetails = AndroidNotificationDetails(
-        'task_reminders',
-        'Task Reminders',
-        channelDescription: 'Notifications for upcoming task deadlines',
-        importance: Importance.high,
-        priority: Priority.high,
-        playSound: true,
-        enableVibration: true,
-        showWhen: true,
-      );
+      // Use different channels for reminders vs deadlines
+      final AndroidNotificationDetails androidDetails;
+      
+      if (isDeadline) {
+        // Deadline notification - more urgent
+        androidDetails = AndroidNotificationDetails(
+          'task_deadlines',
+          'Task Deadlines',
+          channelDescription: 'Urgent notifications when tasks are due',
+          importance: Importance.max,
+          priority: Priority.max,
+          playSound: true,
+          enableVibration: true,
+          showWhen: true,
+          sound: const RawResourceAndroidNotificationSound('deadline_sound'),
+          vibrationPattern: Int64List.fromList([0, 500, 200, 500, 200, 500]), // Triple vibration
+          enableLights: true,
+          ledColor: const Color(0xFFFF0000), // Red LED
+          ledOnMs: 1000,
+          ledOffMs: 500,
+        );
+      } else {
+        // Regular reminder notification
+        androidDetails = AndroidNotificationDetails(
+          'task_reminders',
+          'Task Reminders',
+          channelDescription: 'Notifications for upcoming task deadlines',
+          importance: Importance.high,
+          priority: Priority.high,
+          playSound: true,
+          enableVibration: true,
+          showWhen: true,
+          vibrationPattern: Int64List.fromList([0, 250, 250, 250]), // Single vibration
+        );
+      }
 
-      const notificationDetails = NotificationDetails(android: androidDetails);
+      final notificationDetails = NotificationDetails(android: androidDetails);
 
       await _notifications.zonedSchedule(
         id,
@@ -273,7 +303,7 @@ class NotificationService {
         payload: 'task_$id',
       );
       
-      print('Successfully scheduled notification $id');
+      print('Successfully scheduled ${isDeadline ? "DEADLINE" : "reminder"} notification $id');
     } catch (e) {
       print('Error scheduling notification $id: $e');
       // Don't rethrow - allow app to continue
@@ -320,7 +350,7 @@ class NotificationService {
         }
       }
 
-      const androidDetails = AndroidNotificationDetails(
+      final androidDetails = AndroidNotificationDetails(
         'task_updates',
         'Task Updates',
         channelDescription: 'Immediate notifications for task updates',
@@ -328,9 +358,10 @@ class NotificationService {
         priority: Priority.high,
         playSound: true,
         enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 250, 250, 250]),
       );
 
-      const notificationDetails = NotificationDetails(android: androidDetails);
+      final notificationDetails = NotificationDetails(android: androidDetails);
 
       final id = DateTime.now().millisecondsSinceEpoch % 100000;
       await _notifications.show(
