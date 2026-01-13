@@ -97,15 +97,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
       appBar: AppBar(
         title: const Text('All Tasks'),
         actions: [
-          IconButton(
-            icon: Icon(_showCompletedTasks ? Icons.check_box : Icons.check_box_outline_blank),
-            onPressed: () {
-              setState(() {
-                _showCompletedTasks = !_showCompletedTasks;
-              });
-            },
-            tooltip: _showCompletedTasks ? 'Hide Completed' : 'Show Completed',
-          ),
+          // IconButton(
+          //   icon: Icon(_showCompletedTasks ? Icons.check_box : Icons.check_box_outline_blank),
+          //   onPressed: () {
+          //     setState(() {
+          //       _showCompletedTasks = !_showCompletedTasks;
+          //     });
+          //   },
+          //   tooltip: _showCompletedTasks ? 'Hide Completed' : 'Show Completed',
+          // ),
           IconButton(
             onPressed: _loadAllTasks,
             icon: const Icon(Icons.refresh),
